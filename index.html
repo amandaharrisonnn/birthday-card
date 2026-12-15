@@ -6,7 +6,7 @@
   <title>Birthday Card</title>
   <style>
     :root{
-      --bg:#e7d5b4;              /* warm kraft */
+      --bg:#e7d5b4;
       --cardW:min(760px,92vw);
       --cardH:min(520px,78vh);
       --spreadGap:2.5%;
@@ -37,7 +37,7 @@
       position:relative;
     }
 
-    /* Big canvas behind */
+    /* Bottom mic note + meter */
     .noteBar{
       position: fixed;
       left: 14px;
@@ -66,88 +66,117 @@
     }
 
     .stage{
+      /* deterministic sizing */
       width: var(--cardW);
       height: var(--cardH);
-      position: relative;
+
+      position: relative;  /* anchor for absolute children */
       border-radius: var(--radius);
       filter: drop-shadow(0 20px 50px rgba(0,0,0,.25));
       transform-style: preserve-3d;
       perspective: 1200px;
+
       overflow: hidden;
       display:block;
+
+      /* important: keep transform/perspective effects stable */
+      isolation: isolate;
     }
 
-
-    /* Cover centered with space above (not touching top) */
+    /* COVER */
     #cover{
       position:absolute;
-      left:0;
-      top:0;
-      width: 100%;
-      height: 100%;
+      inset:0;
       border-radius: var(--radius);
       overflow:hidden;
       cursor: pointer;
       user-select:none;
+
       display:flex;
       align-items:center;
       justify-content:center;
       background: rgba(255,255,255,.15);
+
+      z-index: 20; /* above spread when closed */
     }
-    
     #cover img{
       width:100%;
       height:100%;
-      object-fit: cover;
+      object-fit:cover;
       transform: scale(1.01);
       display:block;
     }
-
     #coverHint{
       position:absolute;
       left:50%;
       bottom: 16px;
       transform: translateX(-50%);
+      z-index: 30;
+      pointer-events:none;
+      background: rgba(255,255,255,.65);
+      border: 1px solid rgba(0,0,0,.08);
+      padding: 10px 16px;
+      border-radius: 999px;
+      box-shadow: 0 12px 28px rgba(0,0,0,.16);
+      font-weight: 900;
+      color: rgba(40,25,0,.95);
     }
 
-    /* Spread container: locked dimensions + single centering */
+    /* HINGE */
+    .hinge{
+      position:absolute;
+      left:50%;
+      top:50%;
+      transform: translate(-50%,-50%);
+      width: 10px;
+      height: calc(var(--cardH) + 18px);
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(255,255,255,.1));
+      box-shadow: inset -2px 0 0 rgba(0,0,0,.12);
+      z-index: 15;
+      pointer-events:none;
+      opacity: .9;
+    }
+    #stage.open .hinge{ opacity: 1; }
+
+    /* SPREAD */
     #spread{
       position:absolute;
-      left:0;
-      top:0;
-      width: 100%;
-      height: 100%;
+      inset:0;
+      border-radius: var(--radius);
+
       display:grid;
       grid-template-columns: 1fr 1fr;
       gap: var(--spreadGap);
       padding: calc(var(--radius) * 0.03);
       box-sizing: border-box;
-    
+
       opacity: 0;
       pointer-events:none;
       transition: opacity .35s ease;
+
+      z-index: 10;
+      background: rgba(255,255,255,.04);
     }
 
-    /* Open/close state handled ONLY by these rules */
     #stage.open #spread{
       opacity: 1;
       pointer-events:auto;
     }
-
-    /* Closed spread hidden */
     #stage.closed #spread{
-      opacity:0;
+      opacity: 0;
       pointer-events:none;
     }
-    #cover img{ width:100%; height:100%; object-fit:cover; display:block; }
 
-    /* Pages */
+    /* Ensure pages are exactly within spread grid cells */
     .page{
       border-radius: calc(var(--radius) - 4px);
       overflow:hidden;
       position:relative;
       background: rgba(255,255,255,.12);
       box-shadow: inset 0 0 0 1px rgba(0,0,0,.06);
+      min-width: 0; /* prevents overflow */
+      min-height: 0;
     }
     .page img.bg{
       position:absolute;
@@ -161,28 +190,7 @@
       transform: scale(1.01);
     }
 
-    /* Hinge visual + optional slight rotation */
-    .hinge{
-      position:absolute;
-      left:50%;
-      top:50%;
-      transform: translate(-50%,-50%);
-      width: 10px;
-      height: calc(var(--cardH) + 18px);
-      border-radius: 999px;
-      background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(255,255,255,.1));
-      box-shadow: inset -2px 0 0 rgba(0,0,0,.12);
-      z-index: 3;
-      pointer-events:none;
-      opacity: .9;
-    }
-
-    /* When open, allow subtle effect */
-    #stage.open .hinge{
-      opacity: 1;
-    }
-
-    /* Left page letter interactions */
+    /* LEFT page letter */
     #leftPage .liftLayer{
       position:absolute;
       inset: 10% 6% 8% 6%;
@@ -191,7 +199,6 @@
       align-items:flex-start;
       justify-content:center;
     }
-
     #letterLift{
       width: 100%;
       height: 86%;
@@ -200,11 +207,9 @@
       will-change: transform;
       pointer-events:auto;
     }
-
     #letterLift.lifted{
       transform: translateY(-12%);
     }
-
     #leftPage #letterImg{
       position:absolute;
       inset:0;
@@ -216,8 +221,6 @@
       user-select:none;
       filter: drop-shadow(0 10px 20px rgba(0,0,0,.2));
     }
-
-    /* The area you tap */
     #letterTapArea{
       position:absolute;
       left: 6%;
@@ -226,14 +229,12 @@
       bottom: 10%;
       cursor: pointer;
       pointer-events:auto;
-      background: rgba(255,255,255,0); /* invisible */
+      background: rgba(255,255,255,0);
       z-index: 5;
     }
 
-    /* Right page candles + flame sprites */
-    #rightPage{
-      isolation:isolate;
-    }
+    /* RIGHT page candles */
+    #rightPage{ isolation:isolate; }
     #flameLayer{
       position:absolute;
       inset:0;
@@ -248,7 +249,7 @@
       pointer-events:none;
     }
 
-    /* Wish card + controls */
+    /* Wish overlay */
     .wishWrap{
       position:absolute;
       inset:0;
@@ -285,7 +286,6 @@
       margin: 0;
       font-weight: 700;
     }
-
     .btnRow{
       margin-top: 12px;
       display:flex;
@@ -294,7 +294,6 @@
       align-items:center;
       flex-wrap:wrap;
     }
-
     .btn{
       pointer-events:auto;
       border: 0;
@@ -342,12 +341,13 @@
     }
   </style>
 </head>
+
 <body>
   <div class="wrap">
     <div class="stage closed" id="stage" aria-live="polite">
       <!-- Cover -->
       <div id="cover" role="button" tabindex="0" aria-label="Tap to open birthday card">
-        <img id="coverImg" alt="Birthday cover">
+        <img id="coverImg" alt="Birthday cover" />
         <div id="coverHint">Tap to open 🎈</div>
       </div>
 
@@ -357,7 +357,7 @@
       <div id="spread" aria-hidden="true">
         <!-- Left: letter -->
         <div class="page" id="leftPage">
-          <img class="bg" id="envelopeBg" alt="Letter page background">
+          <img class="bg" id="envelopeBg" alt="Letter page background" />
           <div class="liftLayer">
             <div id="letterLift">
               <img id="letterImg" alt="Letter" />
@@ -368,7 +368,7 @@
 
         <!-- Right: candles -->
         <div class="page" id="rightPage">
-          <img class="bg" id="cakeBg" alt="Candles page">
+          <img class="bg" id="cakeBg" alt="Candles page" />
           <div id="flameLayer"></div>
           <canvas id="confettiCanvas"></canvas>
 
@@ -394,515 +394,447 @@
     </div>
   </div>
 
-  <!-- Confetti + interactions + mic blow detection -->
   <script>
     (() => {
       const IMG = {
         cover: "https://raw.githubusercontent.com/amandaharrisonnn/birthday-card/main/cover.jpg",
         letter: "https://raw.githubusercontent.com/amandaharrisonnn/birthday-card/main/letter.jpg",
         envelope: "https://raw.githubusercontent.com/amandaharrisonnn/birthday-card/main/envelope.jpg",
-        cake: "https://raw.githubusercontent.com/amandaharrisonnn/birthday-card/main/cake.jpg",
+        cake: "https://raw.githubusercontent.com/amandaharrisonnn/birthday-card/main/cake.jpg"
       };
 
       const elStage = document.getElementById('stage');
       const elCover = document.getElementById('cover');
       const elCoverImg = document.getElementById('coverImg');
       const elCoverHint = document.getElementById('coverHint');
+
       const elSpread = document.getElementById('spread');
 
       const elEnvelopeBg = document.getElementById('envelopeBg');
       const elLetterImg = document.getElementById('letterImg');
-      const elLetterTapArea = document.getElementById('letterTapArea');
       const elLetterLift = document.getElementById('letterLift');
+      const elLetterTapArea = document.getElementById('letterTapArea');
 
       const elCakeBg = document.getElementById('cakeBg');
       const elFlameLayer = document.getElementById('flameLayer');
+
       const elWishWrap = document.getElementById('wishWrap');
       const elRelightBtn = document.getElementById('relightBtn');
 
       const confettiCanvas = document.getElementById('confettiCanvas');
-      const ctx = confettiCanvas.getContext('2d', { alpha: true });
+      const ctx = confettiCanvas.getContext('2d');
 
       const micStatus = document.getElementById('micStatus');
       const meterFill = document.getElementById('meterFill');
 
-      const state = {
-        letterLifted: false,
-        mode: "lit", // lit | blowing | out
+      let state = {
+        mode: 'lit',
         blowArmed: false,
         lastBlowAt: 0,
-        outTime: 0,
+        blowStartAt: 0,
         blowSeconds: 0.5,
         threshold: 0.18,
         hardFallbackArmed: false,
         flames: [],
-        audio: null,
-        analyser: null,
-        data: null,
-        raf: null,
-        micStarted: false,
-        wishShown: false
+        outTime: 0
       };
 
       function setStageOpen(open){
-        elStage.classList.toggle('open', open);
-        elStage.classList.toggle('closed', !open);
-
-        elSpread.setAttribute('aria-hidden', open ? 'false' : 'true');
-        elCoverHint.style.display = open ? 'none' : 'block';
-      }
-
-      function loadImages(){
-        return new Promise((resolve) => {
-          const imgs = [
-            [elCoverImg, IMG.cover],
-            [elEnvelopeBg, IMG.envelope],
-            [elLetterImg, IMG.letter],
-            [elCakeBg, IMG.cake],
-          ];
-          let done = 0;
-          imgs.forEach(([el, src]) => {
-            el.onload = () => { if(++done === imgs.length) resolve(); };
-            el.onerror = () => { if(++done === imgs.length) resolve(); };
-            el.src = src;
-          });
-        });
+        elStage.classList.remove('open','closed');
+        elStage.classList.add(open ? 'open' : 'closed');
+        state.mode = open ? 'lit' : 'lit';
       }
 
       function openSpread(){
-        if(elStage.classList.contains('open')) return;
         setStageOpen(true);
-        // Prepare confetti canvas sizing
-        resizeCanvas();
-        // After cake image loads, create flame sprites best-effort
-        // (done lazily after next frame to ensure layout)
-        requestAnimationFrame(() => {
-          createFlamesBestEffort();
-        });
       }
 
       function closeSpread(){
-        setStageOpen(false);
+        // reset wish overlay + flames (simple reset; full relight happens on button)
         elWishWrap.classList.remove('show');
-        // reset flames display if needed
+        elFlameLayer.innerHTML = '';
+        state.flames = [];
         state.mode = 'lit';
-        state.wishShown = false;
-        state.flames.forEach(f => {
-          f.out = false;
-          f.el.style.opacity = '1';
-          f.el.style.transform = `translate(${f.baseX}px, ${f.baseY}px)`;
-        });
+        state.blowArmed = false;
+        state.lastBlowAt = 0;
+        state.outTime = 0;
+
+        // put flames back later if already extracted; but we render from scratch for determinism
+        startFlameExtraction();
+        setStageOpen(false);
       }
 
-      function setLetterLifted(lifted){
+      function toggleLetter(){
+        const lifted = elLetterLift.classList.toggle('lifted');
         state.letterLifted = lifted;
-        elLetterLift.classList.toggle('lifted', lifted);
       }
 
-      elCover.addEventListener('click', () => openSpread());
-      elCover.addEventListener('keydown', (e) => {
-        if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSpread(); }
-      });
-
-      elLetterTapArea.addEventListener('click', () => {
-        setLetterLifted(!state.letterLifted);
-      });
-
-      elRelightBtn.addEventListener('click', () => {
-        relight();
-      });
-
+      // --- Confetti (simple) ---
       function resizeCanvas(){
-        confettiCanvas.width = Math.floor(elCakeBg.clientWidth);
-        confettiCanvas.height = Math.floor(elCakeBg.clientHeight);
+        confettiCanvas.width = elStage.clientWidth;
+        confettiCanvas.height = elStage.clientHeight;
       }
-      window.addEventListener('resize', () => {
-        resizeCanvas();
-      });
+      window.addEventListener('resize', resizeCanvas);
 
-      // --- Confetti ---
-      function rand(a,b){ return a + Math.random()*(b-a); }
       function confettiBurst(){
-        const w = confettiCanvas.width, h = confettiCanvas.height;
-        const pieces = Array.from({length: 90}, () => ({
-          x: w/2 + rand(-60,60),
-          y: h*0.2 + rand(-20, 30),
-          vx: rand(-3.2,3.2),
-          vy: rand(-1.5, -5.5),
-          rot: rand(0,Math.PI),
-          vr: rand(-0.25,0.25),
-          size: rand(4,10),
-          life: rand(0.9, 1.4),
-          hue: rand(0, 360)
+        resizeCanvas();
+        const W = confettiCanvas.width, H = confettiCanvas.height;
+        const pieces = 140;
+        const colors = ['#ff5b7a','#ffcf5b','#62d0ff','#8a7dff','#e45757','#61f4b0'];
+
+        const now = performance.now();
+        const duration = 900;
+
+        const particles = Array.from({length: pieces}).map(() => ({
+          x: W/2 + (Math.random()*80-40),
+          y: H/2 - 30 + (Math.random()*20-10),
+          vx: (Math.random()*2-1)*5 + (Math.random()<0.5?-1:1)*2,
+          vy: - (Math.random()*6 + 6),
+          rot: Math.random()*Math.PI*2,
+          vr: Math.random()*0.3-0.15,
+          size: Math.random()*4 + 2,
+          color: colors[(Math.random()*colors.length)|0],
+          t0: now + Math.random()*120
         }));
 
-        let start = performance.now();
-        function step(now){
-          const t = (now - start) / 1000;
-          ctx.clearRect(0,0,w,h);
-          for(const p of pieces){
-            const age = t / p.life;
-            if(age >= 1) continue;
-            const drag = 0.985;
-            p.vx *= drag;
-            p.vy = p.vy*drag + 0.12; // gravity
-            p.x += p.vx*10;
-            p.y += p.vy*10;
+        function step(t){
+          ctx.clearRect(0,0,W,H);
+          let alive = 0;
+          for (const p of particles){
+            if (t < p.t0) continue;
+            const dt = (t - p.t0);
+            const k = dt / duration;
+            if (k > 1) continue;
+            alive++;
+
+            const gravity = 0.028 * k * 100;
+            p.vy += 0.08 + gravity*0.03;
+            p.x += p.vx;
+            p.y += p.vy;
             p.rot += p.vr;
 
             ctx.save();
             ctx.translate(p.x, p.y);
             ctx.rotate(p.rot);
-            ctx.globalAlpha = Math.max(0, 1-age);
-            ctx.fillStyle = `hsl(${p.hue} 90% 60%)`;
-            ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.6);
+            ctx.globalAlpha = 1 - k;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.8);
             ctx.restore();
           }
-          if(pieces.some(p => (t/p.life) < 1)){
+          if (alive > 0){
             requestAnimationFrame(step);
           } else {
-            ctx.clearRect(0,0,w,h);
+            ctx.clearRect(0,0,W,H);
           }
         }
         requestAnimationFrame(step);
       }
 
-      // --- Flame extraction (best-effort runtime) ---
-      function createFlamesBestEffort(){
-        // Clear previous sprites
-        elFlameLayer.innerHTML = "";
+      // --- Images ---
+      function loadImages(){
+        elCoverImg.src = IMG.cover;
+        elEnvelopeBg.src = IMG.envelope;
+        elLetterImg.src = IMG.letter;
+        elCakeBg.src = IMG.cake;
+      }
+
+      // --- Flames: best-effort cut-out sprites ---
+      // Note: this is “best effort” masking; even if imperfect removal occurs, gameplay still works.
+      async function startFlameExtraction(){
+        elFlameLayer.innerHTML = '';
         state.flames = [];
+        state.mode = 'lit';
 
         const img = elCakeBg;
-        if(!img.complete) return;
+        if (!img || !img.complete) return;
 
-        // Draw image to canvas to heuristically find "flame" areas,
-        // then create sprite canvases with alpha mask.
-        const w = img.naturalWidth || img.width;
-        const h = img.naturalHeight || img.height;
-        if(!w || !h) return;
+        const w = img.naturalWidth;
+        const h = img.naturalHeight;
+        if (!w || !h) return;
 
+        // Create a canvas copy of cake for masking
         const off = document.createElement('canvas');
-        off.width = w;
-        off.height = h;
-        const octx = off.getContext('2d', { willReadFrequently:true });
+        off.width = w; off.height = h;
+        const octx = off.getContext('2d', { willReadFrequently: true });
         octx.drawImage(img, 0, 0, w, h);
-        const data = octx.getImageData(0,0,w,h).data;
 
-        // Collect candidate pixels
-        const hotPixels = [];
-        const stride = 2; // speed
-        for(let y=0; y<h; y+=stride){
-          for(let x=0; x<w; x+=stride){
+        const data = octx.getImageData(0,0,w,h);
+        const pixels = data.data;
+
+        // mask heuristic: identify “flame-ish” pixels (orange/red)
+        // We'll create a simplified bounding boxes by scanning for hot pixels.
+        const hot = new Uint8Array(w*h);
+        let hotCount = 0;
+
+        for (let y=0; y<h; y++){
+          for (let x=0; x<w; x++){
             const i = (y*w + x)*4;
-            const r = data[i], g = data[i+1], b = data[i+2], a = data[i+3];
-            if(a < 80) continue;
-
-            // Rough flame-ish heuristic
-            // "hot": red/yellow/orange dominance
-            const hot =
-              (r > 170 && g > 60 && b < 140) ||
-              (r > 140 && g > 40 && b < 120 && (r - b) > 40) ||
-              (r > 200 && g > 70 && b < 120);
-
-            if(hot){
-              hotPixels.push([x,y]);
+            const r = pixels[i], g = pixels[i+1], b = pixels[i+2], a = pixels[i+3];
+            // flames: high red/orange, lower blue/green
+            const isFlame = a > 10 && r > 140 && g > 60 && b < 140 && (r/g) > 1.2;
+            if (isFlame){
+              hot[y*w + x] = 1;
+              hotCount++;
             }
           }
         }
 
-        // If no detection, just leave flames absent (still allow blow -> out message)
-        if(hotPixels.length < 120){
+        if (hotCount < 2000){
+          // if masking fails, still allow gameplay by just drawing nothing:
           return;
         }
 
-        // Cluster into 3 using simple binning by x-position (candles are roughly left/center/right)
-        hotPixels.sort((p,q)=>p[0]-q[0]);
-        const n = hotPixels.length;
-        const bins = [[],[],[]];
-        for(let idx=0; idx<n; idx++){
-          const p = hotPixels[idx];
-          let k = 0;
-          if(idx > n*0.66) k = 2;
-          else if(idx > n*0.33) k = 1;
-          bins[k].push(p);
+        // Find 3 clusters along X (candles count = 3)
+        const xs = [];
+        for (let y=0; y<h; y++){
+          for (let x=0; x<w; x++){
+            if (hot[y*w + x]){
+              xs.push(x);
+            }
+          }
+        }
+        const minX = Math.min(...xs), maxX = Math.max(...xs);
+
+        // partition into 3 bins by x
+        const binW = (maxX - minX) / 3;
+        const boxes = [
+          {minx: Infinity, maxx: -Infinity, miny: Infinity, maxy: -Infinity, bin:0},
+          {minx: Infinity, maxx: -Infinity, miny: Infinity, maxy: -Infinity, bin:1},
+          {minx: Infinity, maxx: -Infinity, miny: Infinity, maxy: -Infinity, bin:2},
+        ];
+
+        for (let y=0; y<h; y++){
+          for (let x=0; x<w; x++){
+            if (!hot[y*w + x]) continue;
+            let b = Math.floor((x - minX)/binW);
+            if (b < 0) b = 0;
+            if (b > 2) b = 2;
+            const bb = boxes[b];
+            bb.minx = Math.min(bb.minx, x);
+            bb.maxx = Math.max(bb.maxx, x);
+            bb.miny = Math.min(bb.miny, y);
+            bb.maxy = Math.max(bb.maxy, y);
+          }
         }
 
-        // For each bin, create a sprite alpha-masked canvas crop
-        const layers = [];
-        for(const pts of bins){
-          if(pts.length < 80) continue;
+        // Create sprite divs for each box and mask via clipped canvas alpha
+        const scaleX = () => (elCakeBg.clientWidth / w);
+        const scaleY = () => (elCakeBg.clientHeight / h);
 
-          let minX=1e9, minY=1e9, maxX=-1e9, maxY=-1e9;
-          for(const [x,y] of pts){
-            if(x<minX) minX=x;
-            if(y<minY) minY=y;
-            if(x>maxX) maxX=x;
-            if(y>maxY) maxY=y;
-          }
+        for (const bb of boxes){
+          if (!isFinite(bb.minx) || bb.maxx - bb.minx < 10) continue;
 
-          // Padding
-          const pad = Math.max(6, Math.floor(Math.min(w,h)*0.015));
-          minX = Math.max(0, minX-pad);
-          minY = Math.max(0, minY-pad);
-          maxX = Math.min(w-1, maxX+pad);
-          maxY = Math.min(h-1, maxY+pad);
+          // padding and clamp
+          const pad = 6;
+          const sx = Math.max(0, bb.minx - pad);
+          const sy = Math.max(0, bb.miny - pad);
+          const sw = Math.min(w - sx, (bb.maxx - bb.minx) + pad*2);
+          const sh = Math.min(h - sy, (bb.maxy - bb.miny) + pad*2);
 
-          const cw = maxX - minX + 1;
-          const ch = maxY - minY + 1;
+          // sprite canvas mask
+          const sc = document.createElement('canvas');
+          sc.width = sw; sc.height = sh;
+          const sctx = sc.getContext('2d', { willReadFrequently: true });
 
-          const sprite = document.createElement('canvas');
-          sprite.width = cw;
-          sprite.height = ch;
-          const sctx = sprite.getContext('2d');
+          const imgData = sctx.createImageData(sw, sh);
+          const out = imgData.data;
 
-          // Create alpha mask from original pixels
-          const id = octx.getImageData(minX, minY, cw, ch);
-          const d = id.data;
+          // Fill sprite pixels based on flame mask; non-flame becomes transparent
+          for (let yy=0; yy<sh; yy++){
+            for (let xx=0; xx<sw; xx++){
+              const srcX = sx + xx;
+              const srcY = sy + yy;
+              const srcI = (srcY*w + srcX)*4;
+              const dstI = (yy*sw + xx)*4;
+              const r = pixels[srcI], g = pixels[srcI+1], b = pixels[srcI+2], a = pixels[srcI+3];
 
-          for(let y=0; y<ch; y++){
-            for(let x=0; x<cw; x++){
-              const i = (y*cw + x)*4;
-              const r = d[i], g = d[i+1], b = d[i+2], a = d[i+3];
-
-              const hot =
-                (r > 170 && g > 60 && b < 140) ||
-                (r > 140 && g > 40 && b < 120 && (r - b) > 40) ||
-                (r > 200 && g > 70 && b < 120);
-
-              // Keep only flame-ish pixels; drop others to transparent
-              if(a < 70 || !hot){
-                d[i+3] = 0;
+              const isFlame = a > 10 && r > 140 && g > 60 && b < 140 && (r/g) > 1.2;
+              if (isFlame){
+                out[dstI] = r;
+                out[dstI+1] = g;
+                out[dstI+2] = b;
+                out[dstI+3] = 255;
+              } else {
+                out[dstI] = 0; out[dstI+1]=0; out[dstI+2]=0; out[dstI+3] = 0;
               }
             }
           }
-          sctx.putImageData(id,0,0);
+          sctx.putImageData(imgData, 0, 0);
 
-          layers.push({canvas: sprite, minX, minY, cw, ch});
-        }
+          // Hide flames “painted into cake” by drawing a simple overlay on the cake copy is complex.
+          // We'll instead just show sprites; if the painted flames remain visible, gameplay still works.
+          const sprite = document.createElement('canvas');
+          sprite.width = sw; sprite.height = sh;
+          sprite.style.position = 'absolute';
+          sprite.style.left = (sx * scaleX()) + 'px';
+          sprite.style.top = (sy * scaleY()) + 'px';
+          sprite.style.width = (sw * scaleX()) + 'px';
+          sprite.style.height = (sh * scaleY()) + 'px';
+          sprite.style.pointerEvents = 'none';
+          sprite.style.zIndex = 5;
 
-        // Render sprites as absolute positioned <canvas>
-        // Map from natural image coords to displayed coords:
-        const dispW = elCakeBg.clientWidth || elCakeBg.width;
-        const dispH = elCakeBg.clientHeight || elCakeBg.height;
+          sprite.getContext('2d').drawImage(sc, 0, 0);
 
-        // Since image uses object-fit: cover, mapping is non-trivial.
-        // We'll approximate by assuming cover scale fills height; good enough for sprite placement.
-        const scale = Math.max(dispW / w, dispH / h);
-        const cropW = dispW / scale;
-        const cropH = dispH / scale;
-        const offsetX = (w - cropW)/2;
-        const offsetY = (h - cropH)/2;
-
-        const baseOpacity = (state.mode === 'out') ? 0 : 1;
-
-        for(const L of layers){
-          const c = document.createElement('canvas');
-          c.width = L.cw;
-          c.height = L.ch;
-          const cctx = c.getContext('2d');
-          cctx.drawImage(L.canvas,0,0);
-
-          c.style.position = 'absolute';
-          c.style.left = ((L.minX - offsetX) * scale) + "px";
-          c.style.top  = ((L.minY - offsetY) * scale) + "px";
-          c.style.width = (L.cw * scale) + "px";
-          c.style.height= (L.ch * scale) + "px";
-          c.style.opacity = baseOpacity;
-          c.style.transformOrigin = "50% 80%";
-          elFlameLayer.appendChild(c);
-
-          // base positions relative to element container for animation
+          // store flame object for bending/out
           state.flames.push({
-            el: c,
-            out: false,
-            baseX: parseFloat(c.style.left),
-            baseY: parseFloat(c.style.top),
-            bendDir: (Math.random() < 0.5 ? -1 : 1),
-            bendAmount: rand(18, 34),
+            el: sprite,
+            baseX: sx, baseY: sy,
+            alive: true,
+            bend: 0
           });
+
+          elFlameLayer.appendChild(sprite);
         }
+      }
+
+      function setFlamesOut(){
+        if (state.mode === 'out') return;
+        state.mode = 'out';
+        state.outTime = performance.now();
+
+        // Extinguish all flames: hide after a short bend
+        for (const f of state.flames){
+          if (!f.el) continue;
+          f.el.style.transition = 'opacity .5s ease, transform .5s ease';
+          f.el.style.opacity = '0';
+        }
+
+        confettiBurst();
+        elWishWrap.classList.add('show');
       }
 
       function relight(){
-        state.mode = "lit";
-        state.wishShown = false;
         elWishWrap.classList.remove('show');
-        elFlameLayer.querySelectorAll('*').forEach(n => n.style.opacity = '1');
-
-        // Reset sprite transforms if we created them
-        state.flames.forEach(f => {
-          f.out = false;
-          f.el.style.opacity = '1';
-          f.el.style.transform = `translate(0px, 0px) rotate(0deg)`;
-        });
+        elFlameLayer.innerHTML = '';
+        state.mode = 'lit';
+        state.flames = [];
+        state.blowArmed = false;
+        state.lastBlowAt = 0;
+        state.outTime = 0;
+        startFlameExtraction();
       }
 
-      function triggerBlow(){
-        if(state.mode === "out") return;
-
-        const now = performance.now();
-        if(now - state.lastBlowAt < 250) return;
-        state.lastBlowAt = now;
-
-        state.mode = "blowing";
-        state.blowStartAt = now;
-
-        // Bend flames sideways quickly
-        const bendStart = now;
-
-        for(const f of state.flames){
-          if(f.out) continue;
-          const dir = f.bendDir;
-          f.el.style.transition = "transform .5s cubic-bezier(.2,.9,.2,1), opacity .5s ease";
-          f.el.style.transform = `translate(${dir * f.bendAmount}px, ${rand(0, -8)}px) rotate(${dir * rand(18,35)}deg)`;
-          f.el.style.opacity = "0.95";
-        }
-
-        // Extinguish after ~0.5s
-        setTimeout(() => {
-          state.mode = "out";
-          state.outTime = performance.now();
-          for(const f of state.flames){
-            f.out = true;
-            f.el.style.opacity = '0';
-          }
-          if(!state.wishShown){
-            state.wishShown = true;
-            confettiBurst();
-            elWishWrap.classList.add('show');
-          }
-        }, state.blowSeconds * 1000);
-      }
-
-      // --- Microphone / meter / fallback ---
+      // --- Mic / Audio level meter ---
+      let audioCtx, analyser, source, dataArr, rafId;
       async function startMic(){
         try{
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          const source = audioCtx.createMediaStreamSource(stream);
+          micStatus.textContent = 'Mic: requesting…';
 
-          const analyser = audioCtx.createAnalyser();
-          analyser.fftSize = 2048;
-          analyser.smoothingTimeConstant = 0.75;
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          source = audioCtx.createMediaStreamSource(stream);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 1024;
+          dataArr = new Uint8Array(analyser.fftSize);
 
           source.connect(analyser);
 
-          const data = new Uint8Array(analyser.fftSize);
+          micStatus.textContent = 'Mic: started';
 
-          state.audio = audioCtx;
-          state.analyser = analyser;
-          state.data = data;
+          const tick = () => {
+            rafId = requestAnimationFrame(tick);
+            if (!analyser) return;
 
-          state.micStarted = true;
-          micStatus.textContent = "Mic: listening…";
+            analyser.getByteTimeDomainData(dataArr);
+            let sum = 0;
+            for (let i=0; i<dataArr.length; i++){
+              const v = (dataArr[i]-128)/128;
+              sum += v*v;
+            }
+            const rms = Math.sqrt(sum / dataArr.length); // ~0..0.3
+            const level = Math.min(1, rms * 3.2);
+            meterFill.style.width = (level*100).toFixed(0) + '%';
 
-          tickMeter();
-        }catch(err){
-          micStatus.textContent = "Mic blocked — using fallback";
-          state.micStarted = false;
-        }
-      }
+            const now = performance.now();
 
-      function tickMeter(){
-        if(!state.analyser || !state.data) return;
-
-        state.raf && cancelAnimationFrame(state.raf);
-
-        const loop = () => {
-          state.analyser.getByteTimeDomainData(state.data);
-
-          // RMS amplitude
-          let sum = 0;
-          for(let i=0;i<state.data.length;i++){
-            const v = (state.data[i]-128)/128;
-            sum += v*v;
-          }
-          const rms = Math.sqrt(sum/state.data.length); // 0..~1
-          const level = Math.min(1, rms*2.2);
-
-          meterFill.style.width = (level*100).toFixed(1) + "%";
-
-          const now = performance.now();
-
-          // Blow detection: must sustain above threshold for ~0.5s
-          if(state.mode !== "out"){
-            if(level > state.threshold){
-              if(!state.blowArmed){
-                state.blowArmed = true;
-                state.blowStartAt = now;
-              }else{
-                const held = now - state.blowStartAt;
-                if(held >= state.blowSeconds*1000 && !state.hardFallbackArmed){
-                  // do blow once
-                  state.blowArmed = false;
-                  triggerBlow();
+            // arm when loud enough, then extinguish after sustained time
+            if (state.mode === 'lit'){
+              if (level > state.threshold){
+                if (!state.blowArmed){
+                  state.blowArmed = true;
+                  state.blowStartAt = now;
+                } else {
+                  if (now - state.blowStartAt >= state.blowSeconds*1000){
+                    setFlamesOut();
+                  }
                 }
+              } else {
+                state.blowArmed = false;
               }
-            }else{
-              state.blowArmed = false;
             }
-          }
-
-          state.raf = requestAnimationFrame(loop);
-        };
-
-        loop();
-      }
-
-      function setupFallback(){
-        // Hold-to-blow fallback: Space or touch/click button
-        function onDown(){
-          state.hardFallbackArmed = true;
-          const start = performance.now();
-
-          const timer = setInterval(() => {
-            const held = performance.now() - start;
-            if(held >= state.blowSeconds*1000 && state.mode !== "out"){
-              triggerBlow();
-              clearInterval(timer);
-            }
-          }, 50);
-
-          setTimeout(() => clearInterval(timer), (state.blowSeconds*1000)+250);
+          };
+          tick();
+        } catch (e){
+          micStatus.textContent = 'Mic: blocked (using fallback)';
         }
-        function onUp(){ state.hardFallbackArmed = false; }
-
-        window.addEventListener('keydown', (e) => {
-          if(e.code === 'Space'){
-            e.preventDefault();
-            if(!elWishWrap.classList.contains('show')) onDown();
-          }
-        }, { passive:false });
-
-        window.addEventListener('keyup', (e) => {
-          if(e.code === 'Space') onUp();
-        });
-
-        // Also allow touch anywhere on flame page as fallback (optional)
-        elRelightBtn.insertAdjacentHTML("afterend","");
       }
 
-      // Start mic when spread opens (not on load)
-      elStage.addEventListener('transitionend', () => {});
+      // Fallback: hold Space or tap button to simulate blow
+      function armFallback(){
+        if (state.mode !== 'lit') return;
+        state.blowArmed = true;
+        state.blowStartAt = performance.now();
+        state.hardFallbackArmed = true;
+        setTimeout(() => {
+          if (state.mode === 'lit' && state.hardFallbackArmed){
+            setFlamesOut();
+          }
+        }, state.blowSeconds*1000 + 50);
+      }
+      function disarmFallback(){
+        state.blowArmed = false;
+        state.hardFallbackArmed = false;
+      }
+
+      // --- Confetti / relight button ---
+      elRelightBtn.addEventListener('click', () => relight());
+
+      // --- Cover open/close + letter tap ---
       elCover.addEventListener('click', () => {
-        if(!state.micStarted){
-          // If user agent requires HTTPS, mic might fail, but fallback still works.
-          startMic();
-        }
+        openSpread();
+        // Ensure mic starts only after user gesture
+        startMic();
+        // Extract flames once cake image is loaded-ish
+        if (elCakeBg.complete) startFlameExtraction();
+        else elCakeBg.addEventListener('load', startFlameExtraction, { once:true });
       });
 
-      setupFallback();
+      elCover.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') elCover.click();
+      });
 
-      // Escape closes
+      elLetterTapArea.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleLetter();
+      });
+
+      // Escape closes (if open)
       window.addEventListener('keydown', (e) => {
-        if(e.key === 'Escape'){
-          closeSpread();
+        if (e.key === 'Escape'){
+          setStageOpen(false);
+          elWishWrap.classList.remove('show');
+        }
+
+        if (e.code === 'Space'){
+          if (state.mode === 'lit') armFallback();
         }
       });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') disarmFallback();
+      });
 
-      // Ensure initial state
+      // --- Init ---
+      loadImages();
+      // start closed
       setStageOpen(false);
+
+      // Keep canvas sizing correct
+      resizeCanvas();
+
+      // Attempt extraction after cake loads (in case user opens fast)
+      elCakeBg.addEventListener('load', () => {
+        if (elStage.classList.contains('open')) startFlameExtraction();
+      });
     })();
   </script>
 </body>
