@@ -440,27 +440,32 @@
       };
 
       function setStageOpen(open){
-        elStage.classList.remove('open','closed');
-        elStage.classList.add(open ? 'open' : 'closed');
-        state.mode = open ? 'lit' : 'lit';
+        // Force explicit class state (no partial/dupe classes)
+        elStage.classList.remove('open', 'closed');
+        if (open) elStage.classList.add('open');
+        else elStage.classList.add('closed');
+      
+        // Also help ensure visibility toggles immediately
+        elSpread && (elSpread.style.opacity = open ? '1' : '0');
+        elSpread && (elSpread.style.pointerEvents = open ? 'auto' : 'none');
       }
-
+      
       function openSpread(){
         setStageOpen(true);
       }
-
+      
       function closeSpread(){
-        // reset wish overlay + flames (simple reset; full relight happens on button)
+        // reset wish overlay
         elWishWrap.classList.remove('show');
+      
+        // reset flames overlay
         elFlameLayer.innerHTML = '';
         state.flames = [];
         state.mode = 'lit';
         state.blowArmed = false;
         state.lastBlowAt = 0;
         state.outTime = 0;
-
-        // put flames back later if already extracted; but we render from scratch for determinism
-        startFlameExtraction();
+      
         setStageOpen(false);
       }
 
